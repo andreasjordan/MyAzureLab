@@ -268,6 +268,34 @@ Invoke-LabCommand -ComputerName (Get-LabVM) -ActivityName 'Disabling Firewall' -
 }
 
 
+Send-Status -Message "Removing Windows Defender and auto-logon from the servers"
+# Memory, measured on 2026-12-05: Defender took about 300 MB on every server, and the session that is logged on at
+# every boot (AutomatedLab sets AutoAdminLogon) about 200 MB more for the shell, the start menu and the search.
+# That was 2.5 GB of the 23 GB the guests have. The servers download nothing and the lab is reachable only from
+# the home address. ADMIN01 is left alone: it is the workstation, and it fetches packages from the internet.
+# The removal of Defender needs a restart, which also ends the logged-on session. The DC goes first, because the
+# other servers need it at startup.
+Invoke-LabCommand -ComputerName DC, SQL01, SQL02, SQL03, SQL04 -ActivityName "Removing Windows Defender and auto-logon" -ScriptBlock {
+    try {
+        $null = Uninstall-WindowsFeature -Name Windows-Defender
+        $winlogonPath = "HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Winlogon"
+        Set-ItemProperty -Path $winlogonPath -Name AutoAdminLogon -Value "0"
+        foreach ($valueName in "DefaultPassword", "AutoLogonCount") {
+            if ($null -ne (Get-ItemProperty -Path $winlogonPath -Name $valueName -ErrorAction SilentlyContinue)) {
+                Remove-ItemProperty -Path $winlogonPath -Name $valueName
+            }
+        }
+        $true
+    } catch {
+        Write-Warning -Message "Failed to remove Windows Defender and auto-logon: $_"
+        $false
+    }
+}
+Restart-LabVM -ComputerName DC -Wait
+Wait-LabADReady -ComputerName DC
+Restart-LabVM -ComputerName SQL01, SQL02, SQL03, SQL04 -Wait
+
+
 Send-Status -Message 'Setting DNS forwarders'
 Invoke-LabCommand -ComputerName DC -ActivityName 'Setting DNS forwarders' -ArgumentList $LabDnsServer, $LabDnsServer2 -ScriptBlock {
     param ($DnsServer1, $DnsServer2)
