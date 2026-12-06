@@ -71,35 +71,38 @@ $MachineDefinition = @(
     # Hyper-V host reserve and the processes on BASE (ISE, VS Code, Claude Code) take the rest.
     # On 2026-11-24 the build with 26GB failed: with 23GB assigned, the Hyper-V Dynamic Memory
     # Balancer reported 0.9GB available and SQL04 (3GB) could not start.
-    # ADMIN01 runs the full test suites (the runner alone grows to ~6.4GB over a full run) plus
-    # SSMS, VS Code and Claude Code. SQL01 to SQL04 host two or three instances each, which is where
-    # connection timeouts and memory grant timeouts under load came from on 2GB.
-    # testing-dbatools\06_configure_instances.ps1 gives every instance 768MB.
-    # Current total: 2 (DC) + 9 (ADMIN01) + 3 + 3 (SQL01/02) + 3 + 3 (SQL03/04) = 23GB.
+    # ADMIN01 runs the full test suites plus SSMS, VS Code and Claude Code. Since 2026-12-05 the test
+    # runner starts a new process every 100 test files, and the largest of them took 3.0GB.
+    # SQL03 and SQL04 host three instances each, which is where connection timeouts and memory grant
+    # timeouts under load came from on 2GB. With 3GB, SQL03 still had only 410MB available in the
+    # median of a full test run (2026-12-05), so SQL03 and SQL04 got 1GB more: from ADMIN01 (9GB
+    # before) and from SQL01 and SQL02 (3GB before), which host one failover cluster instance each.
+    # testing-dbatools\06_configure_instances.ps1 gives every instance 640MB.
+    # Current total: 2 (DC) + 8 (ADMIN01) + 2.5 + 2.5 (SQL01/02) + 4 + 4 (SQL03/04) = 23GB.
     @{
         Name            = 'ADMIN01'
         IpAddress       = "$LabNetworkBase.20"
-        Memory          = 9GB
+        Memory          = 8GB
     }
     @{
         Name            = 'SQL01'
         IpAddress       = "$LabNetworkBase.31"
-        Memory          = 3GB
+        Memory          = 2560MB
     }
     @{
         Name            = 'SQL02'
         IpAddress       = "$LabNetworkBase.32"
-        Memory          = 3GB
+        Memory          = 2560MB
     }
     @{
         Name            = 'SQL03'
         IpAddress       = "$LabNetworkBase.33"
-        Memory          = 3GB
+        Memory          = 4GB
     }
     @{
         Name            = 'SQL04'
         IpAddress       = "$LabNetworkBase.34"
-        Memory          = 3GB
+        Memory          = 4GB
     }
 )
 
