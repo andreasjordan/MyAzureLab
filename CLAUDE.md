@@ -92,7 +92,7 @@ Guests report progress by POSTing `{IP, Host, Message}` to a status endpoint. Ei
 
 ### Connectivity model
 
-Windows VMs are reached over WinRM HTTPS on 5986 with a self-signed cert from the lab key vault (`-SkipCACheck -SkipCNCheck -SkipRevocationCheck`, Negotiate). Linux VMs over SSH via Posh-SSH. The NSG only opens 22/3389/5986/80 to `$homeIP`; `Show-MyAzureLabResourceGroupInfo` runs on every dot-source of an init script and silently rewrites the NSG rules (and any Azure SQL firewall rule named `AllowHome`) when the current home IP no longer matches.
+Windows VMs are reached over WinRM HTTPS on 5986 with a self-signed cert from the lab key vault (`-SkipCACheck -SkipCNCheck -SkipRevocationCheck`, Negotiate). That cert is valid for 12 months from the creation of the key vault, and the WinRM client cannot skip the expiry check, so a VM that outlives it is unreachable over WinRM. `Update-MyAzureLabWinRMCertificate` repairs that through `Invoke-AzVMRunCommand` (the VM agent, not WinRM) by binding a new ten-year self-signed cert to the listener; `create_BASE.ps1` calls it right away, because BASE is the one VM meant to live longer than that. Linux VMs over SSH via Posh-SSH. The NSG only opens 22/3389/5986/80 to `$homeIP`; `Show-MyAzureLabResourceGroupInfo` runs on every dot-source of an init script and silently rewrites the NSG rules (and any Azure SQL firewall rule named `AllowHome`) when the current home IP no longer matches.
 
 `Start-MyAzureLabRDP` stashes the credential with `cmdkey`, launches `mstsc`, waits for the window title to appear, then deletes the credential.
 

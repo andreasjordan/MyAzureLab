@@ -31,6 +31,10 @@ trap {
 Send-Status -Message 'Creating virtual maschine BASE'
 New-MyAzureLabVM -ComputerName BASE -SourceImage WindowsServer2022 -VMSize Standard_E4s_v6 -DiskSizeInGB 256 -Credential $initCredential -TrustedLaunch -AutomatedLab -EnableException -Verbose
 
+# The WinRM certificate from the key vault expires 12 months after the key vault was created, and BASE lives longer
+Send-Status -Message 'Replacing the WinRM certificate of BASE'
+Update-MyAzureLabWinRMCertificate -ComputerName BASE -EnableException
+
 Send-Status -Message 'Configuring virtual maschine BASE'
 Invoke-MyAzureLabCommand -ComputerName BASE -Credential $initCredential -ArgumentList $labConfig -ScriptBlock {
     param($config)

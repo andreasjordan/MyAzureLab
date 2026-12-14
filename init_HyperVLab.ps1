@@ -126,6 +126,9 @@ Start-MyAzureLabRDP -ComputerName BASE -Credential $initCredential
 $psSession = New-MyAzureLabSession -ComputerName BASE -Credential $initCredential
 $psSession | Remove-PSSession
 
+# If WinRM fails with "Das SSL-Zertifikat ist abgelaufen" (BASE must be running):
+Update-MyAzureLabWinRMCertificate -ComputerName BASE
+
 Invoke-MyAzureLabCommand -ComputerName BASE -Credential $initCredential -ArgumentList $labConfig -ScriptBlock {
     param($config)
     foreach ($envVar in $config.EnvironmentVariables.GetEnumerator()) {
