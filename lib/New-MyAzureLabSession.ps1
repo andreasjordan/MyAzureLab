@@ -40,6 +40,11 @@ function New-MyAzureLabSession {
     $waitUntil = (Get-Date).AddSeconds($Timeout)
     $sessionCreated = $false
 
+    # Every error is retried until $Timeout, also a permanent one. In December 2026 that was the expired
+    # WinRM certificate of BASE: Stop-HyperVLab waited ten minutes for a session that could never open.
+    # Failing fast on certificate errors stays open on purpose: the message is localized, so it would need
+    # the error code, which was not captured before Update-MyAzureLabWinRMCertificate replaced the
+    # certificate - and with the ten years that certificate is valid, the case is not expected to come back.
     Write-PSFMessage -Level Verbose -Message 'Creating Session'
     while ((Get-Date) -lt $waitUntil) {
         try {
